@@ -39,23 +39,43 @@ class Game(tk.Frame):
         self.add_new_cell()
 
     
-    def game_over(self):
+    def restart_game(self):
+
+        self.game_finished = False
+
+        self.matrix = [
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0],
+            [0, 0, 0, 0]
+        ]
+
+        self.score_board.reset_score()
+
+        if hasattr(self, "game_over_frame"):
+            self.game_over_frame.destroy()
+            del self.game_over_frame
+
+        self.add_new_cell()
+        self.add_new_cell()
+
+        self.update_GUI()
+
 
     
+    def game_over(self):
+
+        message = None
+
         for row in range(4):
             for col in range(4):
 
                 if self.matrix[row][col] == 2048:
                     message = "You Win!"
                     break
-            else:
-                continue
 
-            break
-
-        else:
-            message = None
-
+            if message is not None:
+                break
     
         if message is None:
 
@@ -359,12 +379,21 @@ class Board(tk.Frame):
         self.cells[row][col].configure(value)
 
 
+
 class ScoreBoard(tk.Frame):
 
     def __init__(self, parent):
         tk.Frame.__init__(self, parent)
 
         self.score = 0
+        self.highscore = 0
+
+        try:
+            with open("highscore.txt", "r") as file:
+                self.highscore = int(file.read())
+
+        except FileNotFoundError:
+            self.highscore = 0
 
         self.grid(row=0, column=0, pady=10)
 
@@ -372,25 +401,64 @@ class ScoreBoard(tk.Frame):
             self,
             text="Score",
             font=c.SCORE_LABEL_FONT
-        ).grid(row=0)
+        ).grid(row=0, column=0, padx=20)
 
         self.label = tk.Label(
             self,
             text=self.score,
             font=c.SCORE_FONT
         )
-        self.label.grid(row=1)
+        self.label.grid(row=1, column=0, padx=20)
 
-    
+
+        tk.Label(
+            self,
+            text="Best",
+            font=c.SCORE_LABEL_FONT
+        ).grid(row=0, column=1, padx=20)
+
+        self.highscore_label = tk.Label(
+            self,
+            text=self.highscore,
+            font=c.SCORE_FONT
+        )
+        self.highscore_label.grid(row=1, column=1, padx=20)
+
+        tk.Button(
+            self,
+            text="Restart",
+            font=("Arial", 12),
+            command=parent.restart_game
+        ).grid(row=2, column=0, columnspan=2, pady=10)
+
+
     def add_to_score(self, plus):
 
         self.score += plus
+
+        if self.score > self.highscore:
+
+            self.highscore = self.score
+
+            with open("highscore.txt", "w") as file:
+                file.write(str(self.highscore))
+
+        self.configure()
 
 
     def configure(self):
 
         self.label.config(text=self.score)
 
+        self.highscore_label.config(
+            text=self.highscore
+        )
+
+
+    def reset_score(self):
+
+        self.score = 0
+        self.configure()
 
 
 if __name__ == "__main__":
